@@ -54,6 +54,12 @@ main{flex:1;padding:var(--gap);min-height:0;position:relative}
 .tag{flex:none;font-size:11px;padding:0 5px;border-radius:3px;background:#ffffff1f;color:#cfd7e6}
 .rl{position:absolute;top:4px;right:4px;z-index:4;width:28px;height:28px;border-radius:6px;border:0;background:#000a;color:#fff;cursor:pointer;opacity:0;transition:opacity .15s}
 .tile:hover .rl,.rl:focus-visible{opacity:1}
+.pl{position:absolute;top:4px;left:4px;z-index:4;height:26px;padding:0 8px;border-radius:6px;border:0;background:#000b;color:#fff;cursor:pointer;font-size:12px;opacity:.75}
+.pl:hover,.pl:focus-visible{opacity:1}
+.tile.on .pl{background:var(--red)}
+.tile.snap .lab .n::after{content:" 截圖";color:#ffd58a}
+.net{font-size:12px;color:var(--mute);white-space:nowrap}
+.net b{color:var(--ink)}
 .empty{max-width:640px;margin:8vh auto;text-align:center;color:var(--mute);line-height:1.8}
 .empty h2{color:var(--ink);font-size:22px;margin:0 0 8px}
 .modal{position:fixed;inset:0;z-index:50;background:#05070bf2;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px}
@@ -81,16 +87,20 @@ footer{color:var(--mute);font-size:12px;padding:4px 12px 8px}
 <header>
   <h1><span class="dot" aria-hidden="true"></span>2026 九合一 開票直播牆</h1>
   <div class="clock" id="clock"></div>
+  <div class="net" id="net"></div>
   <div class="ctrls">
     <div class="seg" role="group" aria-label="版面">
       <button data-fit="fit" aria-pressed="true">填滿畫面</button>
       <button data-fit="scroll" aria-pressed="false">大格捲動</button>
     </div>
-    <div class="seg" role="group" aria-label="顯示模式">
-      <button data-m="live" aria-pressed="true">即時畫面</button>
-      <button data-m="thumb" aria-pressed="false">省電縮圖</button>
+    <div class="seg" role="group" aria-label="同時播放幾格">
+      <button data-l="0" aria-pressed="false" title="全部只顯示截圖，最省流量">只看截圖</button>
+      <button data-l="4" aria-pressed="false">播 4 格</button>
+      <button data-l="9" aria-pressed="true">播 9 格</button>
+      <button data-l="16" aria-pressed="false">播 16 格</button>
+      <button data-l="999" aria-pressed="false" title="流量最大，需要很快的網路">全部播</button>
     </div>
-    <button class="btn" id="reload">↻ 重新載入</button>
+    <button class="btn" id="reload">↻ 全部重連</button>
     <button class="btn" id="edit">✎ 編輯頻道</button>
     <a class="btn" href="https://www.cec.gov.tw/" target="_blank" rel="noopener">中選會官網</a>
   </div>
@@ -198,7 +208,7 @@ const DEFAULT = [
   ["縣市長","政黨總部","國民黨・鏡新聞","h0mAiuFgRy4"],
   ["縣市長","政黨總部","民進黨・鏡新聞","SvTBP_HpXps"]
 ];
-const KEY = "electionWall.v2", PER_COUNCIL = 20;
+const KEY = "electionWall.v3", PER_COUNCIL = 20, LIMITS = [0,4,9,16,999];
 const $ = s => document.querySelector(s);
 const wall = $("#wall"), main = $("#main"), modal = $("#modal"), stage = $("#stage");
 const store = {
@@ -207,10 +217,11 @@ const store = {
 };
 const saved = store.get();
 let list = Array.isArray(saved.list) && saved.list.length ? saved.list : DEFAULT.slice();
-let mode = saved.mode === "thumb" ? "thumb" : "live";
+let limit = LIMITS.includes(saved.limit) ? saved.limit : 9;   // 同時播放格數，其餘顯示截圖
+let pins = new Set(saved.pins || []), unpins = new Set(saved.unpins || []);
 let fit = saved.fit === "scroll" ? "scroll" : "fit";
 let tab = saved.tab || "公開";
-let cur = -1, items = [], thumbTimer = null, loadTimers = [];
+let cur = -1, items = [], loadTimers = [], paused = false;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const parseSrc = s => {
@@ -223,7 +234,7 @@ const isCh = id => /^UC[\w-]{22}$/.test(id);
 const embed = (id, muted) => (isCh(id) ? `https://www.youtube.com/embed/live_stream?channel=${id}&` : `https://www.youtube.com/embed/${id}?`) + `autoplay=1&mute=${muted?1:0}&playsinline=1&rel=0&modestbranding=1`;
 const watchUrl = id => isCh(id) ? `https://www.youtube.com/channel/${id}/live` : `https://www.youtube.com/watch?v=${id}`;
 const frame = (id, muted, title) => `<iframe src="${embed(id,muted)}" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
-const persist = () => store.set({list, mode, fit, tab});
+const persist = () => store.set({list, limit, fit, tab, pins:[...pins], unpins:[...unpins]});
 
 function tabsDef(){
   const pub = list.filter(x => x[0] === "公開");
@@ -254,8 +265,112 @@ function layout(){
   wall.style.setProperty("--cols", best);
   wall.style.setProperty("--tw", Math.floor(bw) + "px");
 }
+
+// ---------- 播放器、截圖、斷線重連 ----------
+const blocked = new Set();
+let ytReady = false; const ytQueue = [];
+window.onYouTubeIframeAPIReady = () => { ytReady = true; ytQueue.splice(0).forEach(f => f()); };
+if (window.YT && YT.loaded && YT.Player) ytReady = true;
+const whenYT = f => ytReady ? f() : ytQueue.push(f);
+const thumbSrc = id => `https://i.ytimg.com/vi/${id}/hqdefault_live.jpg?t=${Math.floor(Date.now()/45000)}`;
+const thumb = id => `<img alt="" src="${thumbSrc(id)}" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${id}/hqdefault.jpg'">`;
+const BLOCK_CODES = [100, 101, 150, 152, 153];
+const players = new Map();          // key: 格子 index 或 "m"（放大視窗）
+const retry = new Map();            // id -> {n, at}  重連退避
+const now = () => Date.now();
+
+function destroy(key){
+  const r = players.get(key); if (!r) return;
+  try{ r.p && r.p.destroy(); }catch(e){}
+  players.delete(key);
+}
+function canRetry(id){
+  const r = retry.get(id) || {n:0, at:0};
+  if (now() < r.at) return false;
+  const wait = Math.min(300000, 20000 * 2 ** r.n);   // 20s、40s、80s… 最多 5 分鐘
+  retry.set(id, {n: r.n + 1, at: now() + wait});
+  return true;
+}
+function player(key, host, id, muted, onBlock, onRetry){
+  destroy(key);
+  if (isCh(id)){ host.innerHTML = frame(id, muted, ""); return; }
+  host.innerHTML = "<div></div>";
+  const slot = host.firstChild;
+  whenYT(() => {
+    if (!slot.isConnected) return;
+    const rec = {id, state:-1, since:now(), born:now(), lastT:-1, frozen:0, retry:onRetry};
+    rec.p = new YT.Player(slot, { videoId: id, width: "100%", height: "100%",
+      playerVars: { autoplay: 1, mute: muted ? 1 : 0, playsinline: 1, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: e => { if (muted) e.target.mute(); e.target.playVideo(); },
+        onStateChange: e => { rec.state = e.data; rec.since = now(); },
+        onError: e => {
+          if (BLOCK_CODES.includes(e.data)){ blocked.add(id); destroy(key); onBlock(); }
+          else if (canRetry(id)) setTimeout(onRetry, 3000);
+        }
+      } });
+    players.set(key, rec);
+  });
+}
+// 每 15 秒檢查：卡住、一直緩衝、斷掉、預排直播開播了 → 自動重連
+setInterval(() => {
+  if (!navigator.onLine) return;
+  for (const [key, r] of players){
+    let st, t;
+    try{ st = r.p.getPlayerState(); t = r.p.getCurrentTime(); }catch(e){ continue; }
+    const age = now() - r.since;
+    let bad = false;
+    if (st === 1){
+      r.frozen = (t === r.lastT) ? r.frozen + 1 : 0; r.lastT = t;
+      if (r.frozen >= 3) bad = true;                       // 畫面凍結 45 秒
+      if (now() - r.born > 90000) retry.delete(r.id);      // 穩定播放就清掉退避
+    }
+    else if (st === 3 && age > 30000) bad = true;          // 緩衝超過 30 秒
+    else if (st === 0) bad = true;                         // 直播中斷
+    else if ((st === -1 || st === 5) && now() - r.born > 180000) bad = true; // 預排直播：每 3 分鐘重看一次是否開播
+    if (bad && canRetry(r.id)) r.retry();
+  }
+  status();
+}, 15000);
+addEventListener("online", () => { retry.clear(); render(); });
+
+function wantsLive(i){
+  const id = items[i] && items[i][3];
+  if (!id || blocked.has(id) || paused) return false;
+  if (pins.has(id)) return true;
+  if (unpins.has(id)) return false;
+  return i < limit;
+}
+function fill(i){
+  const tile = wall.querySelector(`.tile[data-i="${i}"]`); if (!tile || !items[i]) return;
+  const el = tile.querySelector(".media"), btn = tile.querySelector(".pl");
+  const id = items[i][3];
+  destroy(i);
+  const live = wantsLive(i);
+  tile.classList.toggle("on", live);
+  tile.classList.toggle("snap", !live && !blocked.has(id));
+  if (btn){ btn.textContent = live ? "■ 停播" : "▶ 播放"; btn.hidden = blocked.has(id); btn.setAttribute("aria-label", (live ? "停止播放 " : "播放 ") + items[i][2]); }
+  if (!id){ el.innerHTML = `<div class="ph">網址無法辨識</div>`; return; }
+  if (blocked.has(id)){ el.innerHTML = thumb(id) + `<div class="ph" style="background:#000a;color:#fff">此台限 YouTube 觀看<br>點擊開啟 ↗</div>`; return; }
+  if (live) player(i, el, id, true, () => fill(i), () => fill(i));
+  else if (isCh(id)) el.innerHTML = `<div class="ph">頻道直播<br>（按 ▶ 或點擊放大）</div>`;
+  else el.innerHTML = thumb(id);
+  status();
+}
+function status(){
+  const n = [...players.keys()].filter(k => k !== "m").length;
+  $("#net").innerHTML = paused ? "宮格已暫停（省流量）" : `同時播放 <b>${n}</b> 路`;
+}
+// 截圖每 45 秒更新，只換圖片網址，不會重新連線
+setInterval(() => {
+  wall.querySelectorAll(".tile.snap img").forEach(img => {
+    const id = items[+img.closest(".tile").dataset.i]?.[3]; if (id) img.src = thumbSrc(id);
+  });
+}, 45000);
+
 function render(){
-  loadTimers.forEach(clearTimeout); loadTimers = []; clearInterval(thumbTimer);
+  loadTimers.forEach(clearTimeout); loadTimers = [];
+  [...players.keys()].filter(k => k !== "m").forEach(destroy);
   renderTabs();
   if (!items.length){
     wall.style.removeProperty("--cols"); wall.style.removeProperty("--tw");
@@ -268,68 +383,57 @@ function render(){
       <div class="tile" data-i="${i}">
         <div class="media"></div>
         <button class="hit" data-i="${i}" aria-label="放大 ${esc(name)}"></button>
-        <button class="rl" data-r="${i}" aria-label="重新載入 ${esc(name)}" title="重新載入">↻</button>
+        <button class="pl" data-p="${i}"></button>
+        <button class="rl" data-r="${i}" aria-label="重新連線 ${esc(name)}" title="重新連線">↻</button>
         <div class="lab"><span class="n">${String(i+1).padStart(2,"0")}</span><span class="tag">${esc(grp)}</span><span class="t">${esc(name)}</span></div>
       </div>`).join("");
-    items.forEach((_, i) => loadTimers.push(setTimeout(() => fill(i), mode === "live" ? i * 160 : 0)));
-    if (mode === "thumb") thumbTimer = setInterval(() => items.forEach((_, i) => fill(i)), 60000);
+    // 播放格錯開 0.5 秒啟動，避免同時搶頻寬
+    let k = 0;
+    items.forEach((_, i) => loadTimers.push(setTimeout(() => fill(i), wantsLive(i) ? (k++) * 500 : 0)));
   }
-  document.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mode));
+  document.querySelectorAll("[data-l]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.l === limit));
   document.querySelectorAll("[data-fit]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fit === fit));
-  $("#foot").textContent = `目前分頁 ${items.length} 格。點任一格放大並開聲音，ESC 或 ✕ 回到宮格。預排的直播開播前會顯示倒數，開播後若沒自動開始，按該格 ↻ 或「重新載入」。`;
+  $("#foot").textContent = `目前分頁 ${items.length} 格。沒在播放的格子顯示每 45 秒更新的截圖；每格左上角 ▶／■ 可單獨開關。點任一格放大並開聲音，ESC 或 ✕ 回到宮格。斷線、卡住或預排直播開播時會自動重連，也可以按該格 ↻。`;
+  status();
 }
-// 有些電視台（例如台視）只准特定網站嵌入；用 IFrame API 偵測，被擋就改成截圖＋「到 YouTube 觀看」
-const blocked = new Set();
-let ytReady = false; const ytQueue = [];
-window.onYouTubeIframeAPIReady = () => { ytReady = true; ytQueue.splice(0).forEach(f => f()); };
-if (window.YT && YT.loaded && YT.Player) ytReady = true;
-const whenYT = f => ytReady ? f() : ytQueue.push(f);
-const thumb = id => `<img alt="" loading="lazy" src="https://i.ytimg.com/vi/${id}/hqdefault_live.jpg?t=${Date.now()}" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${id}/hqdefault.jpg'">`;
-const BLOCK_CODES = [100, 101, 150, 152, 153];
-function player(host, id, muted, onBlock){
-  if (isCh(id)){ host.innerHTML = frame(id, muted, ""); return; }
-  host.innerHTML = "<div></div>";
-  const slot = host.firstChild;
-  whenYT(() => {
-    if (!slot.isConnected) return;
-    new YT.Player(slot, { videoId: id, width: "100%", height: "100%",
-      playerVars: { autoplay: 1, mute: muted ? 1 : 0, playsinline: 1, rel: 0, modestbranding: 1 },
-      events: {
-        onReady: e => { if (muted) e.target.mute(); e.target.playVideo(); },
-        onError: e => { if (BLOCK_CODES.includes(e.data)){ blocked.add(id); onBlock(); } }
-      } });
-  });
-}
-function fill(i){
-  const el = wall.querySelector(`.tile[data-i="${i}"] .media`); if (!el || !items[i]) return;
-  const [, , , id] = items[i];
-  if (!id){ el.innerHTML = `<div class="ph">網址無法辨識</div>`; return; }
-  if (blocked.has(id)){ el.innerHTML = thumb(id) + `<div class="ph" style="background:#000a;color:#fff">此台限 YouTube 觀看<br>點擊開啟 ↗</div>`; return; }
-  if (mode === "live" && cur !== i) player(el, id, true, () => fill(i));
-  else if (isCh(id)) el.innerHTML = `<div class="ph">頻道直播<br>（點擊放大觀看）</div>`;
-  else el.innerHTML = thumb(id);
+function setPaused(v){
+  if (paused === v) return;
+  paused = v;
+  if (v){ items.forEach((_, i) => fill(i)); status(); }
+  else render();
 }
 function open(i){
   if (!items.length) return;
-  const prev = cur;
   cur = (i + items.length) % items.length;
   const [, grp, name, id] = items[cur];
   $("#mTitle").textContent = `${grp}｜${name}`;
   $("#mLink").href = watchUrl(id);
   const fallback = () => { stage.innerHTML = `<div class="ph" style="position:relative;height:100%;font-size:18px;line-height:2">這個頻道不允許在其他網站播放<br><a class="btn pri" href="${watchUrl(id)}" target="_blank" rel="noopener">到 YouTube 觀看 ↗</a></div>`; };
-  if (blocked.has(id)) fallback(); else player(stage, id, false, () => { if (items[cur] && items[cur][3] === id) fallback(); fill(cur); });
-  if (mode === "live"){ if (prev >= 0 && prev !== cur) fill(prev); fill(cur); }
+  const me = cur;
+  if (blocked.has(id)) { destroy("m"); fallback(); }
+  else player("m", stage, id, false, fallback, () => { if (cur === me) open(me); });
+  // 放大時宮格全部改成截圖，頻寬全部留給這一路
+  setPaused(true);
   if (!modal.classList.contains("open")){ modal.classList.add("open"); $("#close").focus(); }
 }
 function close(){
   if (!modal.classList.contains("open")) return;
-  modal.classList.remove("open"); stage.innerHTML = "";
+  modal.classList.remove("open"); destroy("m"); stage.innerHTML = "";
   const was = cur; cur = -1;
-  if (was >= 0){ fill(was); wall.querySelector(`.hit[data-i="${was}"]`)?.focus(); }
+  setPaused(document.hidden);
+  if (was >= 0) wall.querySelector(`.hit[data-i="${was}"]`)?.focus();
 }
+// 切到別的分頁或縮小視窗時停播，回來再接上
+document.addEventListener("visibilitychange", () => { if (!modal.classList.contains("open")) setPaused(document.hidden); });
 
 wall.addEventListener("click", e => {
-  const r = e.target.closest("[data-r]"); if (r){ fill(+r.dataset.r); return; }
+  const r = e.target.closest("[data-r]"); if (r){ retry.delete(items[+r.dataset.r]?.[3]); fill(+r.dataset.r); return; }
+  const pb = e.target.closest("[data-p]");
+  if (pb){
+    const i = +pb.dataset.p, id = items[i][3];
+    if (wantsLive(i)){ pins.delete(id); unpins.add(id); } else { unpins.delete(id); pins.add(id); }
+    persist(); fill(i); return;
+  }
   const h = e.target.closest(".hit"); if (!h) return;
   const it = items[+h.dataset.i];
   if (it && blocked.has(it[3])) window.open(watchUrl(it[3]), "_blank", "noopener"); else open(+h.dataset.i);
@@ -347,9 +451,9 @@ document.addEventListener("keydown", e => {
     if (e.key === "ArrowRight") open(cur + 1);
   }
 });
-document.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { mode = b.dataset.m; persist(); render(); }));
+document.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", () => { limit = +b.dataset.l; pins.clear(); unpins.clear(); persist(); render(); }));
 document.querySelectorAll("[data-fit]").forEach(b => b.addEventListener("click", () => { fit = b.dataset.fit; persist(); layout(); }));
-$("#reload").addEventListener("click", render);
+$("#reload").addEventListener("click", () => { retry.clear(); render(); });
 let rz; const ro = new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(layout, 120); }); ro.observe(main);
 
 const ed = $("#editor"), ta = $("#ta");
