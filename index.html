@@ -125,6 +125,7 @@ footer{color:var(--mute);font-size:12px;padding:4px 12px 8px}
   </div>
 </dialog>
 
+<script src="https://www.youtube.com/iframe_api"></script>
 <script>
 {
 // [分類, 群組, 名稱, 影片ID]  —— 整理自 YouTube 2026/11/28 15:30 前後的直播與預排直播
@@ -277,13 +278,36 @@ function render(){
   document.querySelectorAll("[data-fit]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fit === fit));
   $("#foot").textContent = `目前分頁 ${items.length} 格。點任一格放大並開聲音，ESC 或 ✕ 回到宮格。預排的直播開播前會顯示倒數，開播後若沒自動開始，按該格 ↻ 或「重新載入」。`;
 }
+// 有些電視台（例如台視）只准特定網站嵌入；用 IFrame API 偵測，被擋就改成截圖＋「到 YouTube 觀看」
+const blocked = new Set();
+let ytReady = false; const ytQueue = [];
+window.onYouTubeIframeAPIReady = () => { ytReady = true; ytQueue.splice(0).forEach(f => f()); };
+if (window.YT && YT.loaded && YT.Player) ytReady = true;
+const whenYT = f => ytReady ? f() : ytQueue.push(f);
+const thumb = id => `<img alt="" loading="lazy" src="https://i.ytimg.com/vi/${id}/hqdefault_live.jpg?t=${Date.now()}" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${id}/hqdefault.jpg'">`;
+const BLOCK_CODES = [100, 101, 150, 152, 153];
+function player(host, id, muted, onBlock){
+  if (isCh(id)){ host.innerHTML = frame(id, muted, ""); return; }
+  host.innerHTML = "<div></div>";
+  const slot = host.firstChild;
+  whenYT(() => {
+    if (!slot.isConnected) return;
+    new YT.Player(slot, { videoId: id, width: "100%", height: "100%",
+      playerVars: { autoplay: 1, mute: muted ? 1 : 0, playsinline: 1, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: e => { if (muted) e.target.mute(); e.target.playVideo(); },
+        onError: e => { if (BLOCK_CODES.includes(e.data)){ blocked.add(id); onBlock(); } }
+      } });
+  });
+}
 function fill(i){
   const el = wall.querySelector(`.tile[data-i="${i}"] .media`); if (!el || !items[i]) return;
-  const [, , name, id] = items[i];
+  const [, , , id] = items[i];
   if (!id){ el.innerHTML = `<div class="ph">網址無法辨識</div>`; return; }
-  if (mode === "live" && cur !== i) el.innerHTML = frame(id, true, name);
+  if (blocked.has(id)){ el.innerHTML = thumb(id) + `<div class="ph" style="background:#000a;color:#fff">此台限 YouTube 觀看<br>點擊開啟 ↗</div>`; return; }
+  if (mode === "live" && cur !== i) player(el, id, true, () => fill(i));
   else if (isCh(id)) el.innerHTML = `<div class="ph">頻道直播<br>（點擊放大觀看）</div>`;
-  else el.innerHTML = `<img alt="" loading="lazy" src="https://i.ytimg.com/vi/${id}/hqdefault_live.jpg?t=${Date.now()}" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${id}/hqdefault.jpg'">`;
+  else el.innerHTML = thumb(id);
 }
 function open(i){
   if (!items.length) return;
@@ -292,7 +316,8 @@ function open(i){
   const [, grp, name, id] = items[cur];
   $("#mTitle").textContent = `${grp}｜${name}`;
   $("#mLink").href = watchUrl(id);
-  stage.innerHTML = frame(id, false, name);
+  const fallback = () => { stage.innerHTML = `<div class="ph" style="position:relative;height:100%;font-size:18px;line-height:2">這個頻道不允許在其他網站播放<br><a class="btn pri" href="${watchUrl(id)}" target="_blank" rel="noopener">到 YouTube 觀看 ↗</a></div>`; };
+  if (blocked.has(id)) fallback(); else player(stage, id, false, () => { if (items[cur] && items[cur][3] === id) fallback(); fill(cur); });
   if (mode === "live"){ if (prev >= 0 && prev !== cur) fill(prev); fill(cur); }
   if (!modal.classList.contains("open")){ modal.classList.add("open"); $("#close").focus(); }
 }
@@ -305,7 +330,9 @@ function close(){
 
 wall.addEventListener("click", e => {
   const r = e.target.closest("[data-r]"); if (r){ fill(+r.dataset.r); return; }
-  const h = e.target.closest(".hit"); if (h) open(+h.dataset.i);
+  const h = e.target.closest(".hit"); if (!h) return;
+  const it = items[+h.dataset.i];
+  if (it && blocked.has(it[3])) window.open(watchUrl(it[3]), "_blank", "noopener"); else open(+h.dataset.i);
 });
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b && b.dataset.tab !== tab){ tab = b.dataset.tab; persist(); render(); } });
 $("#close").addEventListener("click", close);
