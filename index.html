@@ -57,6 +57,9 @@ main{flex:1;padding:var(--gap);min-height:0;position:relative}
 .pl{position:absolute;top:4px;left:4px;z-index:4;height:26px;padding:0 8px;border-radius:6px;border:0;background:#000b;color:#fff;cursor:pointer;font-size:12px;opacity:.75}
 .pl:hover,.pl:focus-visible{opacity:1}
 .tile.on .pl{background:var(--red)}
+.go{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000b;color:#fff;text-decoration:none;font-size:13px;text-align:center}
+.go:hover{background:#000d}
+.go .btn{font-size:13px;min-height:30px}
 .tile.snap .lab .n::after{content:" 截圖";color:#ffd58a}
 .net{font-size:12px;color:var(--mute);white-space:nowrap}
 .net b{color:var(--ink)}
@@ -351,7 +354,7 @@ function fill(i){
   tile.classList.toggle("snap", !live && !blocked.has(id));
   if (btn){ btn.textContent = live ? "■ 停播" : "▶ 播放"; btn.hidden = blocked.has(id); btn.setAttribute("aria-label", (live ? "停止播放 " : "播放 ") + items[i][2]); }
   if (!id){ el.innerHTML = `<div class="ph">網址無法辨識</div>`; return; }
-  if (blocked.has(id)){ el.innerHTML = thumb(id) + `<div class="ph" style="background:#000a;color:#fff">此台限 YouTube 觀看<br>點擊開啟 ↗</div>`; return; }
+  if (blocked.has(id)){ el.innerHTML = thumb(id) + `<a class="go" href="${watchUrl(id)}" target="_blank" rel="noopener" aria-label="到 YouTube 觀看 ${esc(items[i][2])}">此台限 YouTube 觀看<br><span class="btn pri">點這裡開啟 YouTube ↗</span></a>`; return; }
   if (live) player(i, el, id, true, () => fill(i), () => fill(i));
   else if (isCh(id)) el.innerHTML = `<div class="ph">頻道直播<br>（按 ▶ 或點擊放大）</div>`;
   else el.innerHTML = thumb(id);
@@ -436,7 +439,7 @@ wall.addEventListener("click", e => {
   }
   const h = e.target.closest(".hit"); if (!h) return;
   const it = items[+h.dataset.i];
-  if (it && blocked.has(it[3])) window.open(watchUrl(it[3]), "_blank", "noopener"); else open(+h.dataset.i);
+  if (it && !blocked.has(it[3])) open(+h.dataset.i);
 });
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b && b.dataset.tab !== tab){ tab = b.dataset.tab; persist(); render(); } });
 $("#close").addEventListener("click", close);
