@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 九合一 開票直播牆</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE  電視台主控室：冷靜、密集、資訊優先
+IDEA   導播台監看牆，分頁像切換不同的監看群組
+PICTURE 排滿整個畫面的即時直播格
+COLOUR 深墨藍 #0b0f17、螢幕黑、訊號紅只給 LIVE、藍色給選取狀態
+TYPE   Noto Sans TC 900 / 500
+*/
+:root{--bg:#0b0f17;--panel:#121826;--line:#232c3d;--ink:#e8edf6;--mute:#8a96ab;--red:#ff3b3b;--blue:#4c8dff;--gap:5px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,select{font:inherit;color:inherit}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:19px;font-weight:900;margin:0;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px #ff3b3b33;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #ff3b3b00}}
+.clock{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.clock b{color:var(--ink)}
+.ctrls{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:6px 12px;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:700}
+.btn{border:1px solid var(--line);background:#182033;border-radius:8px;padding:6px 11px;cursor:pointer;min-height:34px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.btn:hover,.seg button:hover{background:#22304a}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+nav{display:flex;gap:4px;padding:6px 12px 0;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{flex:none;border:0;border-radius:8px 8px 0 0;background:transparent;padding:8px 14px;cursor:pointer;color:var(--mute);font-weight:500;border-bottom:3px solid transparent}
+nav button:hover{color:var(--ink);background:#182033}
+nav button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--blue);background:#182033}
+nav .c{font-size:12px;margin-left:6px;padding:0 6px;border-radius:9px;background:#ffffff14;font-variant-numeric:tabular-nums}
+.note{margin:8px 12px 0;padding:9px 13px;border:1px solid #6b4b12;background:#2a1e08;color:#ffd58a;border-radius:8px;font-size:14px;display:none}
+.note.show{display:block}
+.note code{background:#0006;padding:1px 6px;border-radius:4px}
+main{flex:1;padding:var(--gap);min-height:0;position:relative}
+.wall{display:grid;grid-template-columns:repeat(var(--cols,6),var(--tw,1fr));gap:var(--gap);justify-content:center;align-content:start}
+.tile{position:relative;aspect-ratio:16/9;background:#000;border-radius:4px;overflow:hidden;outline:1px solid var(--line)}
+.tile iframe,.tile img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center;padding:10px}
+.hit{position:absolute;inset:0;cursor:zoom-in;background:transparent;border:0;padding:0;z-index:2}
+.hit:hover{background:linear-gradient(#0000 55%,#000a)}
+.tile:hover{outline:2px solid var(--blue)}
+.lab{position:absolute;left:0;right:0;bottom:0;z-index:3;pointer-events:none;display:flex;align-items:center;gap:5px;padding:14px 6px 4px;background:linear-gradient(#0000,#000d);font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden}
+.lab .n{color:var(--mute);font-variant-numeric:tabular-nums}
+.lab .t{overflow:hidden;text-overflow:ellipsis}
+.tag{flex:none;font-size:11px;padding:0 5px;border-radius:3px;background:#ffffff1f;color:#cfd7e6}
+.rl{position:absolute;top:4px;right:4px;z-index:4;width:28px;height:28px;border-radius:6px;border:0;background:#000a;color:#fff;cursor:pointer;opacity:0;transition:opacity .15s}
+.tile:hover .rl,.rl:focus-visible{opacity:1}
+.empty{max-width:640px;margin:8vh auto;text-align:center;color:var(--mute);line-height:1.8}
+.empty h2{color:var(--ink);font-size:22px;margin:0 0 8px}
+.modal{position:fixed;inset:0;z-index:50;background:#05070bf2;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px}
+.modal.open{display:flex}
+.mbar{width:min(100%,calc((100vh - 110px)*16/9));display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.mbar h2{font-size:clamp(16px,2vw,22px);margin:0;font-weight:900;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.close{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#182033;font-size:22px;cursor:pointer;flex:none}
+.close:hover{background:var(--red);border-color:var(--red)}
+.stage{width:min(100%,calc((100vh - 110px)*16/9));aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden;box-shadow:0 20px 80px #000}
+.stage iframe{width:100%;height:100%;border:0;display:block}
+.hint{color:var(--mute);font-size:13px;margin-top:10px}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(820px,94vw);padding:18px}
+dialog::backdrop{background:#000b}
+dialog h3{margin:0 0 6px;font-size:18px}
+dialog p{margin:0 0 10px;color:var(--mute);font-size:14px}
+textarea{width:100%;height:52vh;background:#0b0f17;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.6 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+footer{color:var(--mute);font-size:12px;padding:4px 12px 8px}
+@media(max-width:700px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))!important}h1{font-size:16px}.ctrls{margin-left:0}main{overflow:visible}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="dot" aria-hidden="true"></span>2026 九合一 開票直播牆</h1>
+  <div class="clock" id="clock"></div>
+  <div class="ctrls">
+    <div class="seg" role="group" aria-label="版面">
+      <button data-fit="fit" aria-pressed="true">填滿畫面</button>
+      <button data-fit="scroll" aria-pressed="false">大格捲動</button>
+    </div>
+    <div class="seg" role="group" aria-label="顯示模式">
+      <button data-m="live" aria-pressed="true">即時畫面</button>
+      <button data-m="thumb" aria-pressed="false">省電縮圖</button>
+    </div>
+    <button class="btn" id="reload">↻ 重新載入</button>
+    <button class="btn" id="edit">✎ 編輯頻道</button>
+    <a class="btn" href="https://www.cec.gov.tw/" target="_blank" rel="noopener">中選會官網</a>
+  </div>
+</header>
+<nav id="tabs" role="tablist" aria-label="分頁"></nav>
+<div class="note" id="fileNote">
+  你目前是直接用檔案開啟（file://），YouTube 可能顯示「錯誤 153」。請在這個檔案所在的資料夾執行 <code>python -m http.server 8000</code>，再開 <code>http://localhost:8000/election-wall.html</code>，或用 VS Code Live Server、上傳到 Render。
+</div>
+<main id="main"><div class="wall" id="wall"></div></main>
+<footer id="foot"></footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="mbar">
+    <button class="btn" id="prev" aria-label="上一個">←</button>
+    <h2 id="mTitle"></h2>
+    <a class="btn" id="mLink" href="#" target="_blank" rel="noopener">在 YouTube 開啟</a>
+    <button class="btn" id="next" aria-label="下一個">→</button>
+    <button class="close" id="close" aria-label="關閉並回到宮格">✕</button>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="hint">ESC 或 ✕ 關閉 · ← → 切換同一分頁的頻道 · 點背景也可關閉</div>
+</div>
+
+<dialog id="editor">
+  <h3>編輯頻道</h3>
+  <p>一行一個：<b>分類 | 群組 | 名稱 | 網址</b>。分類填「公開」「縣市長」或「議員」；網址可貼影片網址、影片 ID，或候選人頻道 ID（UC 開頭，開播時會自動顯示該頻道的直播）。議員超過 20 個會自動分成「議員 1、議員 2…」。</p>
+  <textarea id="ta" spellcheck="false"></textarea>
+  <div class="row">
+    <button class="btn" id="reset">還原預設清單</button>
+    <button class="btn" id="cancel">取消</button>
+    <button class="btn pri" id="save">套用並儲存</button>
+  </div>
+</dialog>
+
+<script>
+{
+// [分類, 群組, 名稱, 影片ID]  —— 整理自 YouTube 2026/11/28 15:30 前後的直播與預排直播
+const DEFAULT = [
+  ["公開","公廣","公視 開票特別報導","6_9hNWM1zU0"],
+  ["公開","公廣","公視新聞 24h","hg4nYb3jE9A"],
+  ["公開","公廣","原視 九合一選戰特別報導","Ljcseet8fkE"],
+  ["公開","無線台","台視 開票全紀錄","O5lKbfplHNs"],
+  ["公開","無線台","台視新聞台 24h","9iRAqBMakXY"],
+  ["公開","無線台","中視 開票看中視","9bLXPH4Wh8M"],
+  ["公開","無線台","中視新聞 24h","TCnaIE_SAtM"],
+  ["公開","無線台","華視 開票特別報導","RkyilMp32a8"],
+  ["公開","無線台","華視新聞 CH52","wM0g8EoUZ_E"],
+  ["公開","無線台","民視 即時開票","f_VBf_hJHyo"],
+  ["公開","無線台","民視 決勝九合一","i1K4kRp2FSI"],
+  ["公開","無線台","民視新聞 24h","ylYJSBUgaMA"],
+  ["公開","有線台","三立 選舉特別報導","B1y2V2fJ54M"],
+  ["公開","有線台","三立新聞 CH54","yeYC0mbSIOo"],
+  ["公開","有線台","三立 iNEWS","bztdA9F9p-8"],
+  ["公開","有線台","TVBS 開票最快","zGjhnaqCN28"],
+  ["公開","有線台","TVBS 九合一大解盤","54D0n4-JjZE"],
+  ["公開","有線台","TVBS NEWS 網路獨家","m_dhMSvUCIc"],
+  ["公開","有線台","東森 開票看東森","akFQQr_nThQ"],
+  ["公開","有線台","東森新聞 CH51","V1p33hqPrUk"],
+  ["公開","有線台","東森 選舉聊天室","dXgdX7jZytI"],
+  ["公開","有線台","東森財經新聞","1I2iq41Akmo"],
+  ["公開","有線台","中天 最快開票特別報導","6R-4pByMrKA"],
+  ["公開","有線台","中天 各地開票直擊","mTYS3vAs7IE"],
+  ["公開","有線台","中天新聞 不斷電","vr3XyVCR4T0"],
+  ["公開","有線台","年代 全台開票","03CkdiWvcts"],
+  ["公開","有線台","年代 新聞面對面","fdmu8xYPdBc"],
+  ["公開","有線台","壹電視 主播開票","SoY0Qek6sFk"],
+  ["公開","有線台","壹電視 狠狠抖內幕","7T_DwkHKqXQ"],
+  ["公開","有線台","鏡新聞 大選特別報導","26b4_7hbo1A"],
+  ["公開","有線台","寰宇新聞 24h","w87VGpgd90U"],
+  ["公開","有線台","非凡新聞 24h","eA6Aczd3FZM"],
+  ["公開","網媒","中央社 開票 LIVE","EgKXQZ1J_3w"],
+  ["公開","網媒","udn 聯合新聞網 開票","QHmcXpOgNhY"],
+  ["公開","網媒","中時新聞網","uZa0mMuiF2c"],
+  ["公開","網媒","知新聞 即時開票","eOf9IxjcxjA"],
+  ["公開","網媒","風傳媒 下班瀚你聊","IySamCL0xMM"],
+
+  ["縣市長","台北市","③沈伯洋競總・台視","5wVgRs3CFfQ"],
+  ["縣市長","台北市","⑤蔣萬安競總・台視","8xQkpsD3ZWc"],
+  ["縣市長","台北市","③沈伯洋競總・鏡新聞","_gfCIXOA9qc"],
+  ["縣市長","台北市","⑤蔣萬安競總・鏡新聞","GjU77OJMqMQ"],
+  ["縣市長","台北市","③沈伯洋競總・ETtoday","xD78sOd6GsU"],
+  ["縣市長","台北市","⑤蔣萬安競總・ETtoday","rv87okBLMIY"],
+  ["縣市長","新北市","①蘇巧慧競總・台視","PF94-KK6GHM"],
+  ["縣市長","新北市","③李四川競總・台視","aQewXf3W5ZQ"],
+  ["縣市長","新北市","①蘇巧慧競總・鏡新聞","6utMuAwIXkc"],
+  ["縣市長","新北市","③李四川競總・鏡新聞","vN-zRzDNRu4"],
+  ["縣市長","新北市","①蘇巧慧競總・ETtoday","3SpdY5bLLkA"],
+  ["縣市長","新北市","③李四川競總・ETtoday","vZMxKKjVJtg"],
+  ["縣市長","桃園市","②張善政競總・中天","6dBG_Dgp5ec"],
+  ["縣市長","桃園市","②張善政競總・中時","wQcTtFDOcck"],
+  ["縣市長","台中市","台中市長選戰・民視","rcm8EXZ7JpE"],
+  ["縣市長","台中市","③江啟臣競總・中天","8ukF2NjMp-o"],
+  ["縣市長","台中市","③江啟臣競總・中時","1SRvLZ3iFBM"],
+  ["縣市長","高雄市","③柯志恩競總・中天","vVIWsTjVVGM"],
+  ["縣市長","高雄市","③柯志恩競總・中時","pjeWH2VU8PY"],
+  ["縣市長","基隆市","①童子瑋競總・鏡新聞","UcgptwVZvHE"],
+  ["縣市長","基隆市","①童子瑋競總・民視","7uR4yRKLi74"],
+  ["縣市長","新竹縣","鄭朝方開票・民視","YmDGYQAmBc4"],
+  ["縣市長","彰化縣","彰化縣長開票直擊・民視","pywyVuTBk0g"],
+  ["縣市長","嘉義市","③張啓楷 官方頻道","UBhpTFZ8Tfs"],
+  ["縣市長","金門縣","金門縣長開票・金門獵報","wa9DlL3-wKs"],
+  ["縣市長","政黨總部","國民黨黨部・中視","gG17ZNhvxS0"],
+  ["縣市長","政黨總部","民進黨現場・中視","2k5fzjVWkZ8"],
+  ["縣市長","政黨總部","國民黨・鏡新聞","h0mAiuFgRy4"],
+  ["縣市長","政黨總部","民進黨・鏡新聞","SvTBP_HpXps"]
+];
+const KEY = "electionWall.v2", PER_COUNCIL = 20;
+const $ = s => document.querySelector(s);
+const wall = $("#wall"), main = $("#main"), modal = $("#modal"), stage = $("#stage");
+const store = {
+  get(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } },
+  set(v){ try{ localStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} }
+};
+const saved = store.get();
+let list = Array.isArray(saved.list) && saved.list.length ? saved.list : DEFAULT.slice();
+let mode = saved.mode === "thumb" ? "thumb" : "live";
+let fit = saved.fit === "scroll" ? "scroll" : "fit";
+let tab = saved.tab || "公開";
+let cur = -1, items = [], thumbTimer = null, loadTimers = [];
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const parseSrc = s => {
+  s = String(s || "").trim();
+  const ch = s.match(/(?:channel\/)?(UC[\w-]{22})/); if (ch) return ch[1];
+  const m = s.match(/(?:v=|youtu\.be\/|embed\/|live\/|shorts\/)([\w-]{11})/);
+  return m ? m[1] : (/^[\w-]{11}$/.test(s) ? s : "");
+};
+const isCh = id => /^UC[\w-]{22}$/.test(id);
+const embed = (id, muted) => (isCh(id) ? `https://www.youtube.com/embed/live_stream?channel=${id}&` : `https://www.youtube.com/embed/${id}?`) + `autoplay=1&mute=${muted?1:0}&playsinline=1&rel=0&modestbranding=1`;
+const watchUrl = id => isCh(id) ? `https://www.youtube.com/channel/${id}/live` : `https://www.youtube.com/watch?v=${id}`;
+const frame = (id, muted, title) => `<iframe src="${embed(id,muted)}" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+const persist = () => store.set({list, mode, fit, tab});
+
+function tabsDef(){
+  const pub = list.filter(x => x[0] === "公開");
+  const may = list.filter(x => x[0] === "縣市長");
+  const cou = list.filter(x => x[0] === "議員");
+  const t = [{key:"公開", label:"公開頻道", items:pub},{key:"縣市長", label:"縣市長", items:may}];
+  const pages = Math.max(1, Math.ceil(cou.length / PER_COUNCIL));
+  for (let p = 0; p < pages; p++) t.push({key:"議員"+(p+1), label: pages > 1 ? `議員 ${p+1}` : "議員", items: cou.slice(p*PER_COUNCIL, (p+1)*PER_COUNCIL)});
+  return t;
+}
+function renderTabs(){
+  const t = tabsDef();
+  if (!t.some(x => x.key === tab)) tab = "公開";
+  $("#tabs").innerHTML = t.map(x => `<button role="tab" data-tab="${esc(x.key)}" aria-selected="${x.key===tab}">${esc(x.label)}<span class="c">${x.items.length}</span></button>`).join("");
+  items = t.find(x => x.key === tab).items;
+}
+function layout(){
+  const n = items.length; if (!n) return;
+  if (fit === "scroll" || innerWidth <= 700){ wall.style.setProperty("--cols", Math.max(1, Math.min(n, Math.round(main.clientWidth / 380)))); wall.style.setProperty("--tw","minmax(0,1fr)"); main.style.overflow = "auto"; return; }
+  main.style.overflow = "hidden";
+  const g = 5, W = main.clientWidth - 2*g, H = main.clientHeight - 2*g;
+  let best = 1, bw = 0;
+  for (let c = 1; c <= n; c++){
+    const r = Math.ceil(n / c);
+    const w = Math.min((W - (c-1)*g) / c, ((H - (r-1)*g) / r) * 16/9);
+    if (w > bw){ bw = w; best = c; }
+  }
+  wall.style.setProperty("--cols", best);
+  wall.style.setProperty("--tw", Math.floor(bw) + "px");
+}
+function render(){
+  loadTimers.forEach(clearTimeout); loadTimers = []; clearInterval(thumbTimer);
+  renderTabs();
+  if (!items.length){
+    wall.style.removeProperty("--cols"); wall.style.removeProperty("--tw");
+    wall.innerHTML = tab.startsWith("議員")
+      ? `<div class="empty" style="grid-column:1/-1"><h2>目前沒有找到議員的 YouTube 直播</h2>我在 11/28 下午搜尋 YouTube 時，議員候選人的開票直播幾乎都還沒開，多數議員也習慣用 Facebook 直播。<br>按「✎ 編輯頻道」新增，分類填「議員」：可以貼直播網址，也可以貼候選人頻道 ID（UC 開頭），開播時就會自動顯示。超過 ${PER_COUNCIL} 個會自動分頁。</div>`
+      : `<div class="empty" style="grid-column:1/-1"><h2>這個分頁還沒有頻道</h2>按「✎ 編輯頻道」新增。</div>`;
+  } else {
+    layout();
+    wall.innerHTML = items.map(([cat, grp, name, id], i) => `
+      <div class="tile" data-i="${i}">
+        <div class="media"></div>
+        <button class="hit" data-i="${i}" aria-label="放大 ${esc(name)}"></button>
+        <button class="rl" data-r="${i}" aria-label="重新載入 ${esc(name)}" title="重新載入">↻</button>
+        <div class="lab"><span class="n">${String(i+1).padStart(2,"0")}</span><span class="tag">${esc(grp)}</span><span class="t">${esc(name)}</span></div>
+      </div>`).join("");
+    items.forEach((_, i) => loadTimers.push(setTimeout(() => fill(i), mode === "live" ? i * 160 : 0)));
+    if (mode === "thumb") thumbTimer = setInterval(() => items.forEach((_, i) => fill(i)), 60000);
+  }
+  document.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mode));
+  document.querySelectorAll("[data-fit]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fit === fit));
+  $("#foot").textContent = `目前分頁 ${items.length} 格。點任一格放大並開聲音，ESC 或 ✕ 回到宮格。預排的直播開播前會顯示倒數，開播後若沒自動開始，按該格 ↻ 或「重新載入」。`;
+}
+function fill(i){
+  const el = wall.querySelector(`.tile[data-i="${i}"] .media`); if (!el || !items[i]) return;
+  const [, , name, id] = items[i];
+  if (!id){ el.innerHTML = `<div class="ph">網址無法辨識</div>`; return; }
+  if (mode === "live" && cur !== i) el.innerHTML = frame(id, true, name);
+  else if (isCh(id)) el.innerHTML = `<div class="ph">頻道直播<br>（點擊放大觀看）</div>`;
+  else el.innerHTML = `<img alt="" loading="lazy" src="https://i.ytimg.com/vi/${id}/hqdefault_live.jpg?t=${Date.now()}" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${id}/hqdefault.jpg'">`;
+}
+function open(i){
+  if (!items.length) return;
+  const prev = cur;
+  cur = (i + items.length) % items.length;
+  const [, grp, name, id] = items[cur];
+  $("#mTitle").textContent = `${grp}｜${name}`;
+  $("#mLink").href = watchUrl(id);
+  stage.innerHTML = frame(id, false, name);
+  if (mode === "live"){ if (prev >= 0 && prev !== cur) fill(prev); fill(cur); }
+  if (!modal.classList.contains("open")){ modal.classList.add("open"); $("#close").focus(); }
+}
+function close(){
+  if (!modal.classList.contains("open")) return;
+  modal.classList.remove("open"); stage.innerHTML = "";
+  const was = cur; cur = -1;
+  if (was >= 0){ fill(was); wall.querySelector(`.hit[data-i="${was}"]`)?.focus(); }
+}
+
+wall.addEventListener("click", e => {
+  const r = e.target.closest("[data-r]"); if (r){ fill(+r.dataset.r); return; }
+  const h = e.target.closest(".hit"); if (h) open(+h.dataset.i);
+});
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b && b.dataset.tab !== tab){ tab = b.dataset.tab; persist(); render(); } });
+$("#close").addEventListener("click", close);
+$("#prev").addEventListener("click", () => open(cur - 1));
+$("#next").addEventListener("click", () => open(cur + 1));
+modal.addEventListener("click", e => { if (e.target === modal) close(); });
+document.addEventListener("keydown", e => {
+  if ($("#editor").open) return;
+  if (e.key === "Escape") close();
+  if (modal.classList.contains("open")){
+    if (e.key === "ArrowLeft") open(cur - 1);
+    if (e.key === "ArrowRight") open(cur + 1);
+  }
+});
+document.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { mode = b.dataset.m; persist(); render(); }));
+document.querySelectorAll("[data-fit]").forEach(b => b.addEventListener("click", () => { fit = b.dataset.fit; persist(); layout(); }));
+$("#reload").addEventListener("click", render);
+let rz; const ro = new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(layout, 120); }); ro.observe(main);
+
+const ed = $("#editor"), ta = $("#ta");
+const toText = arr => arr.map(([c,g,n,id]) => `${c} | ${g} | ${n} | ${isCh(id) ? "https://www.youtube.com/channel/"+id : "https://www.youtube.com/watch?v="+id}`).join("\n");
+$("#edit").addEventListener("click", () => { ta.value = toText(list) + "\n# 範例（把 # 拿掉即生效）：議員 | 台北市 | 某某議員 | https://www.youtube.com/channel/UCxxxxxxxxxxxxxxxxxxxxxx"; ed.showModal(); });
+$("#cancel").addEventListener("click", () => ed.close());
+$("#reset").addEventListener("click", () => { ta.value = toText(DEFAULT); });
+$("#save").addEventListener("click", () => {
+  const next = ta.value.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#"))
+    .map(l => l.split("|").map(s => s.trim()))
+    .map(p => p.length >= 4 ? p : ["公開", "", p[0], p[1] || p[0]])
+    .map(([c,g,n,u]) => [/議員/.test(c) ? "議員" : /縣|市長/.test(c) ? "縣市長" : "公開", g || "", n || "未命名", parseSrc(u)])
+    .filter(p => p[3]);
+  if (next.length){ list = next; persist(); render(); }
+  ed.close();
+});
+
+const clock = $("#clock");
+function tick(){
+  const now = new Date();
+  const tw = new Date(now.getTime() + (now.getTimezoneOffset() + 480) * 60000);
+  const p = x => String(x).padStart(2,"0");
+  const left = Math.round((new Date(2026,10,28,16,0,0) - tw) / 1000);
+  let extra = "";
+  if (left > 0 && left < 86400) extra = `　距 16:00 開票 <b>${Math.floor(left/60)}:${p(left%60)}</b>`;
+  else if (left <= 0 && left > -12*3600) extra = "　<b style='color:var(--red)'>開票中</b>";
+  clock.innerHTML = `台灣時間 <b>${p(tw.getHours())}:${p(tw.getMinutes())}:${p(tw.getSeconds())}</b>${extra}`;
+}
+tick(); setInterval(tick, 1000);
+
+if (location.protocol === "file:") $("#fileNote").classList.add("show");
+render();
+}
+</script>
+</body>
+</html>
