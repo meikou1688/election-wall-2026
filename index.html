@@ -2,7 +2,15 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121826">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="開票直播牆">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>2026 九合一 開票直播牆</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -16,10 +24,10 @@ TYPE   Noto Sans TC 900 / 500
 */
 :root{--bg:#0b0f17;--panel:#121826;--line:#232c3d;--ink:#e8edf6;--mute:#8a96ab;--red:#ff3b3b;--blue:#4c8dff;--gap:5px}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;height:100dvh}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
 button,select{font:inherit;color:inherit}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));position:relative;z-index:30;background:var(--panel);border-bottom:1px solid var(--line)}
 h1{font-size:19px;font-weight:900;margin:0;display:flex;align-items:center;gap:10px;white-space:nowrap}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px #ff3b3b33;animation:pulse 1.6s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 8px #ff3b3b00}}
@@ -82,16 +90,48 @@ textarea{width:100%;height:52vh;background:#0b0f17;color:var(--ink);border:1px s
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
 .btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
 footer{color:var(--mute);font-size:12px;padding:4px 12px 8px}
-@media(max-width:700px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))!important}h1{font-size:16px}.ctrls{margin-left:0}main{overflow:visible}}
+.menu{display:none;margin-left:auto}
+.lbl{white-space:nowrap}
+@media(hover:none){.rl{opacity:.8}.tile:hover{outline:1px solid var(--line)}.hit:hover{background:transparent}}
+/* 手機（直式或橫式）：控制列收進「☰ 設定」選單，畫面留給直播 */
+@media(max-width:760px),(max-height:500px){
+  header{flex-wrap:nowrap;gap:10px;padding-bottom:6px}
+  h1{font-size:15px;gap:7px}
+  .long,.lbl,.net,footer,.hint{display:none}
+  .clock{font-size:12px}
+  .menu{display:inline-flex;min-height:36px;padding:4px 10px}
+  .ctrls{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:10px;margin:0;padding:12px max(12px,env(safe-area-inset-right)) 14px max(12px,env(safe-area-inset-left));background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 16px 40px #000c;max-height:75dvh;overflow:auto}
+  header.open .ctrls{display:flex}
+  .ctrls .seg{width:100%}
+  .ctrls .seg button{flex:1;padding:8px 4px;min-height:42px;font-size:14px}
+  .ctrls>.btn{min-height:42px;justify-content:center}
+  nav{padding:4px 8px 0}
+  nav button{padding:6px 11px;font-size:14px}
+  main{padding:4px max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+  .lab{font-size:11px;padding:12px 5px 3px}
+  .tag{display:none}
+  .pl{height:24px;font-size:11px;padding:0 6px}
+  .rl{width:26px;height:26px}
+  .note{font-size:13px}
+  .modal{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+  .mbar{width:100%;gap:6px;margin-bottom:6px}
+  .mbar h2{font-size:15px}
+  .mbar .btn{padding:4px 9px;min-height:38px}
+  .close{width:40px;height:40px;font-size:20px}
+  .stage{width:min(100%,calc((100dvh - 70px)*16/9));border-radius:0}
+}
+@media(max-width:760px) and (orientation:portrait){.wall{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
 @media(prefers-reduced-motion:reduce){.dot{animation:none}}
 </style>
 </head>
 <body>
 <header>
-  <h1><span class="dot" aria-hidden="true"></span>2026 九合一 開票直播牆</h1>
+  <h1><span class="dot" aria-hidden="true"></span><span class="long">2026 九合一 </span>開票直播牆</h1>
   <div class="clock" id="clock"></div>
   <div class="net" id="net"></div>
-  <div class="ctrls">
+  <button class="btn menu" id="menuBtn" aria-expanded="false" aria-controls="ctrls">☰ 設定</button>
+  <div class="ctrls" id="ctrls">
     <div class="seg" role="group" aria-label="版面">
       <button data-fit="fit" aria-pressed="true">填滿畫面</button>
       <button data-fit="scroll" aria-pressed="false">大格捲動</button>
@@ -119,7 +159,7 @@ footer{color:var(--mute);font-size:12px;padding:4px 12px 8px}
   <div class="mbar">
     <button class="btn" id="prev" aria-label="上一個">←</button>
     <h2 id="mTitle"></h2>
-    <a class="btn" id="mLink" href="#" target="_blank" rel="noopener">在 YouTube 開啟</a>
+    <a class="btn" id="mLink" href="#" target="_blank" rel="noopener"><span class="lbl">在 </span>YouTube ↗</a>
     <button class="btn" id="next" aria-label="下一個">→</button>
     <button class="close" id="close" aria-label="關閉並回到宮格">✕</button>
   </div>
@@ -220,7 +260,7 @@ const store = {
 };
 const saved = store.get();
 let list = Array.isArray(saved.list) && saved.list.length ? saved.list : DEFAULT.slice();
-let limit = LIMITS.includes(saved.limit) ? saved.limit : 9;   // 同時播放格數，其餘顯示截圖
+let limit = LIMITS.includes(saved.limit) ? saved.limit : (matchMedia("(max-width:760px)").matches ? 4 : 9);   // 同時播放格數，其餘顯示截圖
 let pins = new Set(saved.pins || []), unpins = new Set(saved.unpins || []);
 let fit = saved.fit === "scroll" ? "scroll" : "fit";
 let tab = saved.tab || "公開";
@@ -256,7 +296,7 @@ function renderTabs(){
 }
 function layout(){
   const n = items.length; if (!n) return;
-  if (fit === "scroll" || innerWidth <= 700){ wall.style.setProperty("--cols", Math.max(1, Math.min(n, Math.round(main.clientWidth / 380)))); wall.style.setProperty("--tw","minmax(0,1fr)"); main.style.overflow = "auto"; return; }
+  if (fit === "scroll" || (innerWidth <= 760 && innerHeight > innerWidth)){ wall.style.setProperty("--cols", Math.max(1, Math.min(n, Math.round(main.clientWidth / 380)))); wall.style.setProperty("--tw","minmax(0,1fr)"); main.style.overflow = "auto"; return; }
   main.style.overflow = "hidden";
   const g = 5, W = main.clientWidth - 2*g, H = main.clientHeight - 2*g;
   let best = 1, bw = 0;
@@ -457,6 +497,12 @@ document.addEventListener("keydown", e => {
 document.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", () => { limit = +b.dataset.l; pins.clear(); unpins.clear(); persist(); render(); }));
 document.querySelectorAll("[data-fit]").forEach(b => b.addEventListener("click", () => { fit = b.dataset.fit; persist(); layout(); }));
 $("#reload").addEventListener("click", () => { retry.clear(); render(); });
+// 手機的「☰ 設定」選單：點選項後自動收起，點畫面其他地方也會收起
+const hdr = document.querySelector("header"), menuBtn = $("#menuBtn");
+const setMenu = v => { hdr.classList.toggle("open", v); menuBtn.setAttribute("aria-expanded", v); };
+menuBtn.addEventListener("click", e => { e.stopPropagation(); setMenu(!hdr.classList.contains("open")); });
+$("#ctrls").addEventListener("click", e => { if (e.target.closest("button,a")) setTimeout(() => setMenu(false), 150); });
+document.addEventListener("click", e => { if (!e.target.closest("header")) setMenu(false); });
 let rz; const ro = new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(layout, 120); }); ro.observe(main);
 
 const ed = $("#editor"), ta = $("#ta");
@@ -481,9 +527,9 @@ function tick(){
   const p = x => String(x).padStart(2,"0");
   const left = Math.round((new Date(2026,10,28,16,0,0) - tw) / 1000);
   let extra = "";
-  if (left > 0 && left < 86400) extra = `　距 16:00 開票 <b>${Math.floor(left/60)}:${p(left%60)}</b>`;
+  if (left > 0 && left < 86400) extra = `　<span class="lbl">距 16:00 開票 </span><b>${Math.floor(left/60)}:${p(left%60)}</b>`;
   else if (left <= 0 && left > -12*3600) extra = "　<b style='color:var(--red)'>開票中</b>";
-  clock.innerHTML = `台灣時間 <b>${p(tw.getHours())}:${p(tw.getMinutes())}:${p(tw.getSeconds())}</b>${extra}`;
+  clock.innerHTML = `<span class="lbl">台灣時間 </span><b>${p(tw.getHours())}:${p(tw.getMinutes())}:${p(tw.getSeconds())}</b>${extra}`;
 }
 tick(); setInterval(tick, 1000);
 
