@@ -14,131 +14,177 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>開票直播牆｜Meikou Live Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 /*
-VOICE  電視台主控室：冷靜、密集、資訊優先
-IDEA   導播台監看牆，分頁像切換不同的監看群組
-PICTURE 排滿整個畫面的即時直播格
-COLOUR 深墨藍 #0b0f17、螢幕黑、訊號紅只給 LIVE、藍色給選取狀態
-TYPE   Noto Sans TC 900 / 500
+VOICE   廣播級導播監看牆：精準、冷靜、資訊密度高
+IDEA    電視台主控室的 multiviewer：每格有 tally 燈、UMD 名牌、音量條
+PICTURE 排滿畫面的直播格本身
+COLOUR  近黑 #05070a、面板 #0b1017、品牌青 #00e5c0（取自標誌）、tally 紅、琥珀
+TYPE    Noto Sans TC 500/700/900 ＋ JetBrains Mono（數字、代碼、狀態）
 */
-:root{color-scheme:dark;--bg:#0b0f17;--panel:#121826;--line:#232c3d;--ink:#e8edf6;--mute:#8a96ab;--red:#ff3b3b;--blue:#4c8dff;--gap:5px}
+:root{color-scheme:dark;--bg:#05070a;--panel:#0b1017;--panel2:#0f1620;--line:#1a2330;--line2:#26324a;--ink:#e7eef7;--mute:#7b889c;--acc:#00e5c0;--acc-ink:#03201b;--red:#ff3b3b;--amber:#ffb020;--gap:4px;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;height:100dvh}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
-button,select{font:inherit;color:inherit}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));position:relative;z-index:30;background:var(--panel);border-bottom:1px solid var(--line)}
-h1{font-size:19px;font-weight:900;margin:0;display:flex;align-items:center;gap:10px;white-space:nowrap}
-.logo{height:34px;width:auto;display:block;flex:none}
-.sep{width:1px;height:22px;background:var(--line)}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px #ff3b3b33;animation:pulse 1.6s infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 8px #ff3b3b00}}
-.clock{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
-.clock b{color:var(--ink)}
-.ctrls{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
-.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:transparent;padding:6px 12px;cursor:pointer;min-height:34px}
-.seg button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:700}
-.btn{border:1px solid var(--line);background:#182033;border-radius:8px;padding:6px 11px;cursor:pointer;min-height:34px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
-.btn:hover,.seg button:hover{background:#22304a}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* ---------- 頂部控制台 ---------- */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));position:relative;z-index:30;
+  background:linear-gradient(180deg,#0f1722 0%,#0a0f16 100%),repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 24px);background-blend-mode:normal;border-bottom:1px solid var(--line)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent 0,var(--acc) 18%,#00e5c055 45%,transparent 75%);pointer-events:none}
+h1{font-size:16px;font-weight:900;margin:0;display:flex;align-items:center;gap:12px;white-space:nowrap;letter-spacing:.04em}
+.logo{height:32px;width:auto;display:block;flex:none}
+.sep{width:1px;height:26px;background:var(--line2)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.3;box-shadow:none}}
+.clock,.net{display:flex;align-items:center;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:3px;background:#06090e;font:500 12px/1 var(--mono);color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.chip b{color:var(--ink);font-weight:700;font-size:13px}
+.chip.hot{border-color:#ff3b3b88;color:#ffb3b3;background:#2a0a0c}
+.chip.hot b{color:#fff}
+.chip.acc b{color:var(--acc)}
+.ctrls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto}
+.seg{display:flex;border:1px solid var(--line2);border-radius:3px;overflow:hidden;background:#06090e}
+.seg button{border:0;border-left:1px solid var(--line);background:transparent;padding:5px 11px;cursor:pointer;min-height:32px;font-size:13px;color:#b8c3d3;transition:background .15s,color .15s}
+.seg button:first-child{border-left:0}
+.seg button:hover{background:#121b27;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);font-weight:700;box-shadow:inset 0 -2px 0 #0007}
+.btn{border:1px solid var(--line2);background:#0d141e;border-radius:3px;padding:5px 11px;cursor:pointer;min-height:32px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--acc);background:#101a26}
+.btn svg{width:15px;height:15px}
 a.btn{color:var(--ink)}
-.evt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#182033;border-radius:8px;padding:0 4px 0 10px;min-height:34px;font-size:14px;white-space:nowrap}
-.evt input{background:#0b0f17;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit;font-size:14px}
-main,.ctrls{scrollbar-color:#2c3850 transparent}
-:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-nav{display:flex;gap:4px;padding:6px 12px 0;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
-nav button{flex:none;border:0;border-radius:8px 8px 0 0;background:transparent;padding:8px 14px;cursor:pointer;color:var(--mute);font-weight:500;border-bottom:3px solid transparent}
-nav button:hover{color:var(--ink);background:#182033}
-nav button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--blue);background:#182033}
-nav .c{font-size:12px;margin-left:6px;padding:0 6px;border-radius:9px;background:#ffffff14;font-variant-numeric:tabular-nums}
-.note{margin:8px 12px 0;padding:9px 13px;border:1px solid #6b4b12;background:#2a1e08;color:#ffd58a;border-radius:8px;font-size:14px;display:none}
-.note.show{display:block}
-.note code{background:#0006;padding:1px 6px;border-radius:4px}
-main{flex:1;padding:var(--gap);min-height:0;position:relative}
-.wall{display:grid;grid-template-columns:repeat(var(--cols,6),var(--tw,1fr));gap:var(--gap);justify-content:center;align-content:start}
-.tile{position:relative;aspect-ratio:16/9;background:#000;border-radius:4px;overflow:hidden;outline:1px solid var(--line)}
-.tile iframe,.tile img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
-.ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center;padding:10px}
-.hit{position:absolute;inset:0;cursor:zoom-in;background:transparent;border:0;padding:0;z-index:2}
-.hit:hover{background:linear-gradient(#0000 55%,#000a)}
-.tile:hover{outline:2px solid var(--blue)}
-.lab{position:absolute;left:0;right:0;bottom:0;z-index:3;pointer-events:none;display:flex;align-items:center;gap:5px;padding:14px 6px 4px;background:linear-gradient(#0000,#000d);font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden}
-.lab .n{color:var(--mute);font-variant-numeric:tabular-nums}
-.lab .t{overflow:hidden;text-overflow:ellipsis}
-.tag{flex:none;font-size:11px;padding:0 5px;border-radius:3px;background:#ffffff1f;color:#cfd7e6}
-.rl{position:absolute;top:4px;right:4px;z-index:4;width:28px;height:28px;border-radius:6px;border:0;background:#000a;color:#fff;cursor:pointer;opacity:0;transition:opacity .15s}
-.tile:hover .rl,.rl:focus-visible{opacity:1}
-.pl{position:absolute;top:4px;left:4px;z-index:4;height:26px;padding:0 8px;border-radius:6px;border:0;background:#000b;color:#fff;cursor:pointer;font-size:12px;opacity:.75}
-.pl:hover,.pl:focus-visible{opacity:1}
-.tile.on .pl{background:var(--red)}
-.go{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000b;color:#fff;text-decoration:none;font-size:13px;text-align:center}
-.go:hover{background:#000d}
-.go .btn{font-size:13px;min-height:30px}
-.tile.snap .lab .n::after{content:" 截圖";color:#ffd58a}
-.net{font-size:12px;color:var(--mute);white-space:nowrap}
-.net b{color:var(--ink)}
-.empty{max-width:640px;margin:8vh auto;text-align:center;color:var(--mute);line-height:1.8}
-.empty h2{color:var(--ink);font-size:22px;margin:0 0 8px}
-.modal{position:fixed;inset:0;z-index:50;background:#05070bf2;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px}
-.modal.open{display:flex}
-.mbar{width:min(100%,calc((100vh - 110px)*16/9));display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.mbar h2{font-size:clamp(16px,2vw,22px);margin:0;font-weight:900;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.close{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#182033;font-size:22px;cursor:pointer;flex:none}
-.close:hover{background:var(--red);border-color:var(--red)}
-.stage{width:min(100%,calc((100vh - 110px)*16/9));aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden;box-shadow:0 20px 80px #000}
-.stage iframe{width:100%;height:100%;border:0;display:block}
-.hint{color:var(--mute);font-size:13px;margin-top:10px}
-dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(820px,94vw);padding:18px}
-dialog::backdrop{background:#000b}
-dialog h3{margin:0 0 6px;font-size:18px}
-dialog p{margin:0 0 10px;color:var(--mute);font-size:14px}
-textarea{width:100%;height:52vh;background:#0b0f17;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.6 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto}
-.row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
-.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
-footer{color:var(--mute);font-size:12px;padding:4px 12px 8px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:700}
+.evt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:#06090e;border-radius:3px;padding:0 4px 0 10px;min-height:32px;font-size:13px;color:#b8c3d3;white-space:nowrap}
+.evt input{background:#0d141e;color:var(--ink);border:1px solid var(--line);border-radius:2px;padding:2px 6px;font:500 13px var(--mono)}
 .menu{display:none;margin-left:auto}
 .lbl{white-space:nowrap}
-@media(hover:none){.rl{opacity:.8}.tile:hover{outline:1px solid var(--line)}.hit:hover{background:transparent}}
-/* 手機（直式或橫式）：控制列收進「☰ 設定」選單，畫面留給直播 */
+
+/* ---------- 分頁 ---------- */
+nav{display:flex;gap:2px;padding:0 12px;background:#080c12;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{flex:none;border:0;background:transparent;padding:8px 14px 7px;cursor:pointer;color:var(--mute);font-weight:500;font-size:13px;border-bottom:2px solid transparent;transition:color .15s}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--acc);background:linear-gradient(0deg,#00e5c014,transparent 70%)}
+nav .c{font:600 11px var(--mono);margin-left:7px;padding:1px 6px;border-radius:2px;background:#ffffff0f;color:var(--mute)}
+nav button[aria-selected=true] .c{background:#00e5c022;color:var(--acc)}
+.note{margin:8px 12px 0;padding:9px 13px;border:1px solid #6b4b12;background:#2a1e08;color:#ffd58a;border-radius:3px;font-size:13px;display:none}
+.note.show{display:block}
+.note code{background:#0006;padding:1px 6px;border-radius:2px;font-family:var(--mono)}
+
+/* ---------- 監看牆 ---------- */
+main{flex:1;padding:var(--gap);min-height:0;position:relative;background:radial-gradient(ellipse at 50% 0,#0c131d 0,var(--bg) 70%)}
+main,.ctrls{scrollbar-color:#26324a transparent}
+.wall{display:grid;grid-template-columns:repeat(var(--cols,6),var(--tw,1fr));gap:var(--gap);justify-content:center;align-content:start}
+.tile{position:relative;aspect-ratio:16/9;background:#000;border:1px solid var(--line);border-radius:2px;overflow:hidden;container-type:inline-size;transition:border-color .15s}
+.tile.on{border-color:#00e5c055}
+.tile iframe,.tile img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.tile.snap img{filter:saturate(.8) brightness(.85)}
+/* 滑過時四角出現準星框 */
+.tile::before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .15s;
+  background:linear-gradient(var(--acc),var(--acc)) 0 0/14px 2px,linear-gradient(var(--acc),var(--acc)) 0 0/2px 14px,
+  linear-gradient(var(--acc),var(--acc)) 100% 0/14px 2px,linear-gradient(var(--acc),var(--acc)) 100% 0/2px 14px,
+  linear-gradient(var(--acc),var(--acc)) 0 100%/14px 2px,linear-gradient(var(--acc),var(--acc)) 0 100%/2px 14px,
+  linear-gradient(var(--acc),var(--acc)) 100% 100%/14px 2px,linear-gradient(var(--acc),var(--acc)) 100% 100%/2px 14px;background-repeat:no-repeat}
+.tile:hover::before{opacity:1}
+.ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:12px;text-align:center;padding:10px}
+.hit{position:absolute;inset:0;cursor:zoom-in;background:transparent;border:0;padding:0;z-index:2}
+/* UMD 名牌 */
+.lab{position:absolute;left:0;right:0;bottom:0;z-index:3;pointer-events:none;display:flex;align-items:center;gap:6px;height:22px;padding:0 6px 0 0;background:#000000d9;border-top:1px solid #ffffff14;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden}
+.lab .n{flex:none;align-self:stretch;display:grid;place-items:center;min-width:26px;padding:0 5px;background:#ffffff12;color:var(--mute);font:600 11px var(--mono)}
+.tile.on .lab .n{background:var(--red);color:#fff}
+.lab .t{overflow:hidden;text-overflow:ellipsis}
+.tag{flex:none;font:600 10px var(--mono);padding:1px 5px;border-radius:2px;border:1px solid #00e5c044;color:var(--acc)}
+.tile.snap .lab .t::after{content:"  SNAP";font:600 10px var(--mono);color:var(--amber)}
+/* 左上：播放開關（tally） */
+.pl{position:absolute;top:5px;left:5px;z-index:4;height:22px;padding:0 8px 0 7px;border-radius:2px;border:1px solid #ffffff22;background:#000000b3;color:#dfe6f0;cursor:pointer;font:600 11px var(--mono);display:inline-flex;align-items:center;gap:5px;letter-spacing:.04em;opacity:.85}
+.pl:hover,.pl:focus-visible{opacity:1;border-color:var(--acc)}
+.pl i{width:7px;height:7px;border-radius:50%;background:#5a6577}
+.tile.on .pl{background:#b3121bd9;border-color:#ff5a5a}
+.tile.on .pl i{background:#fff;box-shadow:0 0 6px #fff}
+.rl{position:absolute;top:5px;right:26px;z-index:4;width:22px;height:22px;border-radius:2px;border:1px solid #ffffff22;background:#000000b3;color:#fff;cursor:pointer;opacity:0;transition:opacity .15s;font-size:12px;padding:0}
+.tile:not(.on) .rl{right:5px}
+.tile:hover .rl,.rl:focus-visible{opacity:1}
+/* 右側：音量條 */
+.vu{position:absolute;right:5px;top:5px;bottom:27px;width:16px;z-index:4;display:none;flex-direction:column;align-items:center;gap:3px}
+.tile.on .vu{display:flex}
+.spk{flex:none;width:18px;height:18px;padding:0;border:1px solid #ffffff22;border-radius:2px;background:#000000b3;color:#fff;cursor:pointer;display:grid;place-items:center}
+.spk svg{width:12px;height:12px}
+.vu:not(.mute) .spk{border-color:var(--acc);color:var(--acc)}
+.meter{flex:1;width:12px;display:flex;flex-direction:column-reverse;gap:2px;padding:2px;background:#000000b3;border:1px solid #ffffff1f;border-radius:2px;cursor:ns-resize;touch-action:none}
+.meter i{flex:1;min-height:2px;background:#ffffff14;border-radius:1px}
+.meter i.l{background:var(--acc);box-shadow:0 0 4px #00e5c066}
+.meter i.l.y{background:var(--amber);box-shadow:0 0 4px #ffb02066}
+.meter i.l.r{background:var(--red);box-shadow:0 0 4px #ff3b3b66}
+.vu.mute .meter i.l{opacity:.28;box-shadow:none}
+.meter:hover,.meter:focus-visible{border-color:var(--acc)}
+/* 只能在 YouTube 看 */
+.go{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000000c4;color:#fff;text-decoration:none;font-size:12px;text-align:center}
+.go:hover{background:#000000dd}
+.go .btn{font-size:12px;min-height:28px}
+.empty{max-width:640px;margin:8vh auto;text-align:center;color:var(--mute);line-height:1.8;border:1px dashed var(--line2);border-radius:3px;padding:28px}
+.empty h2{color:var(--ink);font-size:20px;margin:0 0 8px}
+
+/* ---------- 放大視窗 ---------- */
+.modal{position:fixed;inset:0;z-index:50;background:#020306f2;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px}
+.modal.open{display:flex}
+.mbar{width:min(100%,calc((100vh - 110px)*16/9));display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px;border:1px solid var(--line);border-bottom:0;background:var(--panel);border-radius:3px 3px 0 0}
+.mbar h2{font-size:clamp(15px,1.8vw,19px);margin:0 6px;font-weight:900;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:10px}
+.mbar h2::before{content:"PGM";flex:none;font:700 11px var(--mono);padding:3px 7px;border-radius:2px;background:var(--red);color:#fff;letter-spacing:.08em}
+.close{width:40px;height:40px;border-radius:3px;border:1px solid var(--line2);background:#0d141e;font-size:20px;cursor:pointer;flex:none}
+.close:hover{background:var(--red);border-color:var(--red)}
+.stage{width:min(100%,calc((100vh - 110px)*16/9));aspect-ratio:16/9;background:#000;border:1px solid var(--line);border-radius:0 0 3px 3px;overflow:hidden;box-shadow:0 0 0 1px #00e5c022,0 30px 90px #000}
+.stage iframe{width:100%;height:100%;border:0;display:block}
+.hint{color:var(--mute);font:12px var(--mono);margin-top:10px}
+
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:4px;width:min(820px,94vw);padding:18px}
+dialog::backdrop{background:#000c}
+dialog h3{margin:0 0 6px;font-size:17px}
+dialog p{margin:0 0 10px;color:var(--mute);font-size:13px}
+textarea{width:100%;height:52vh;background:#05080c;color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:10px;font:12.5px/1.6 var(--mono);white-space:pre;overflow:auto}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+footer{color:var(--mute);font:11.5px/1.5 "Noto Sans TC",sans-serif;padding:5px 12px 7px;border-top:1px solid var(--line);background:#080c12}
+
+@media(hover:none){.rl{opacity:.85}.tile:hover::before{opacity:0}}
+/* ---------- 手機（直式或橫式）：控制列收進「☰ 設定」 ---------- */
 @media(max-width:760px),(max-height:500px){
-  header{flex-wrap:nowrap;gap:10px;padding-bottom:6px}
-  h1{font-size:15px;gap:7px}
-  .logo{height:26px}.sep{display:none}
-  .long,.lbl,.net,footer,.hint{display:none}
-  .clock{font-size:12px}
-  .menu{display:inline-flex;min-height:36px;padding:4px 10px}
-  .ctrls{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:10px;margin:0;padding:12px max(12px,env(safe-area-inset-right)) 14px max(12px,env(safe-area-inset-left));background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 16px 40px #000c;max-height:75dvh;overflow:auto}
+  header{flex-wrap:nowrap;gap:8px;padding-bottom:6px}
+  h1{font-size:14px;gap:7px}
+  .logo{height:24px}.sep{display:none}
+  .lbl,.net,footer,.hint{display:none}
+  .chip{height:26px;padding:0 7px}
+  .menu{display:inline-flex;min-height:34px;padding:4px 10px}
+  .ctrls{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:10px;margin:0;padding:12px max(12px,env(safe-area-inset-right)) 14px max(12px,env(safe-area-inset-left));background:var(--panel);border-bottom:1px solid var(--line2);box-shadow:0 16px 40px #000c;max-height:75dvh;overflow:auto}
   header.open .ctrls{display:flex}
   .ctrls .seg{width:100%}
   .ctrls .seg button{flex:1;padding:8px 4px;min-height:42px;font-size:14px}
-  .ctrls>.btn{min-height:42px;justify-content:center}
-  .evt{min-height:44px;justify-content:space-between}.evt input{font-size:16px}
-  nav{padding:4px 8px 0}
-  nav button{padding:6px 11px;font-size:14px}
+  .ctrls>.btn{min-height:42px;justify-content:center;font-size:14px}
+  .evt{min-height:44px;justify-content:space-between;font-size:14px}.evt input{font-size:16px}
+  nav{padding:0 6px}
+  nav button{padding:7px 11px 6px}
   main{padding:4px max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
-  .lab{font-size:11px;padding:12px 5px 3px}
   .tag{display:none}
-  .pl{height:24px;font-size:11px;padding:0 6px}
-  .rl{width:26px;height:26px}
-  .note{font-size:13px}
   .modal{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
-  .mbar{width:100%;gap:6px;margin-bottom:6px}
-  .mbar h2{font-size:15px}
-  .mbar .btn{padding:4px 9px;min-height:38px}
-  .close{width:40px;height:40px;font-size:20px}
-  .stage{width:min(100%,calc((100dvh - 70px)*16/9));border-radius:0}
+  .mbar{width:100%;gap:6px;padding:4px}
+  .mbar h2{font-size:14px;margin:0 2px}
+  .mbar .btn{padding:4px 9px;min-height:36px}
+  .close{width:36px;height:36px;font-size:18px}
+  .stage{width:min(100%,calc((100dvh - 70px)*16/9))}
 }
 @media(max-width:760px) and (orientation:portrait){.wall{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
-
-.tile{container-type:inline-size}
-/* 格子太小時（手機橫式、格數很多）只留畫面和台名 */
+/* 格子很小時：留畫面、名牌、音量條 */
+@container (max-width:230px){
+  .tag,.tile.snap .lab .t::after{display:none}
+  .lab{height:18px;font-size:11px}.lab .n{min-width:20px;font-size:10px}
+}
 @container (max-width:150px){
-  .pl,.rl,.tag,.lab .n{display:none}
-  .lab{font-size:10px;padding:8px 4px 2px}
+  .pl,.rl,.spk{display:none}
+  .lab{height:15px;font-size:10px;gap:4px}.lab .n{display:none}.lab .t{padding-left:4px}
+  .vu{top:3px;bottom:18px;right:3px;width:9px}
+  .meter{width:9px;gap:1px;padding:1px}
   .go{font-size:0;gap:0}.go .btn{font-size:10px;min-height:22px;padding:2px 6px}
 }
-@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -160,6 +206,7 @@ footer{color:var(--mute);font-size:12px;padding:4px 12px 8px}
       <button data-l="999" aria-pressed="false" title="流量最大，需要很快的網路">全部播</button>
     </div>
     <label class="evt">開票時間 <input type="datetime-local" id="evt" step="60"></label>
+    <button class="btn" id="muteAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>全部靜音</button>
     <button class="btn" id="reload">↻ 全部重連</button>
     <button class="btn" id="edit">✎ 編輯頻道</button>
     <a class="btn" href="https://www.cec.gov.tw/" target="_blank" rel="noopener">中選會官網</a>
@@ -362,7 +409,7 @@ function player(key, host, id, muted, onBlock, onRetry){
     rec.p = new YT.Player(slot, { videoId: id, width: "100%", height: "100%",
       playerVars: { autoplay: 1, mute: muted ? 1 : 0, playsinline: 1, rel: 0, modestbranding: 1 },
       events: {
-        onReady: e => { if (muted) e.target.mute(); e.target.playVideo(); },
+        onReady: e => { if (key === "m"){ e.target.unMute(); e.target.setVolume(100); } else applyVol(key); e.target.playVideo(); },
         onStateChange: e => { rec.state = e.data; rec.since = now(); },
         onError: e => {
           if (BLOCK_CODES.includes(e.data)){ blocked.add(id); destroy(key); onBlock(); }
@@ -409,17 +456,64 @@ function fill(i){
   const live = wantsLive(i);
   tile.classList.toggle("on", live);
   tile.classList.toggle("snap", !live && !blocked.has(id));
-  if (btn){ btn.textContent = live ? "■ 停播" : "▶ 播放"; btn.hidden = blocked.has(id); btn.setAttribute("aria-label", (live ? "停止播放 " : "播放 ") + items[i][2]); }
+  if (btn){ btn.innerHTML = live ? "<i></i>LIVE" : "<i></i>播放"; btn.title = live ? "點一下停播，改成截圖" : "點一下開始播放"; btn.hidden = blocked.has(id); btn.setAttribute("aria-label", (live ? "停止播放 " : "播放 ") + items[i][2]); }
   if (!id){ el.innerHTML = `<div class="ph">網址無法辨識</div>`; return; }
   if (blocked.has(id)){ el.innerHTML = thumb(id) + `<a class="go" href="${watchUrl(id)}" target="_blank" rel="noopener" aria-label="到 YouTube 觀看 ${esc(items[i][2])}">此台限 YouTube 觀看<br><span class="btn pri">點這裡開啟 YouTube ↗</span></a>`; return; }
-  if (live) player(i, el, id, true, () => fill(i), () => fill(i));
+  if (live) player(i, el, id, vget(id).m, () => fill(i), () => fill(i));
   else if (isCh(id)) el.innerHTML = `<div class="ph">頻道直播<br>（按 ▶ 或點擊放大）</div>`;
   else el.innerHTML = thumb(id);
+  drawVU(i);
   status();
 }
+// ---------- 音量條：每格可單獨開聲音、拖曳調整大小聲 ----------
+// 註：YouTube 嵌入影片讀不到實際聲音大小，這裡顯示的是「設定的音量」，不是即時電平。
+const SEG = 12;
+const SEGS = Array.from({length: SEG}, (_, k) => `<i class="${k >= SEG-1 ? "y r" : k >= SEG-4 ? "y" : ""}"></i>`).join("");
+const vols = new Map();
+const vget = id => vols.get(id) || {v: 60, m: true};
+const ICON_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+function applyVol(i){
+  const r = players.get(i), it = items[i]; if (!r || !it) return;
+  const st = vget(it[3]);
+  try{ if (st.m || st.v === 0) r.p.mute(); else { r.p.unMute(); r.p.setVolume(st.v); } }catch(e){}
+}
+function drawVU(i){
+  const vu = wall.querySelector(`.vu[data-v="${i}"]`), it = items[i]; if (!vu || !it) return;
+  const st = vget(it[3]), lit = Math.round(st.v / 100 * SEG), muted = st.m || st.v === 0;
+  vu.classList.toggle("mute", muted);
+  vu.querySelectorAll(".meter i").forEach((s, k) => s.classList.toggle("l", k < lit));
+  const m = vu.querySelector(".meter"); m.setAttribute("aria-valuenow", muted ? 0 : st.v); m.title = muted ? `靜音（設定 ${st.v}%）` : `音量 ${st.v}%`;
+  const b = vu.querySelector(".spk"); b.innerHTML = muted ? ICON_OFF : ICON_ON; b.setAttribute("aria-label", (muted ? "開啟聲音 " : "靜音 ") + it[2]);
+}
+function setVol(i, v, m){
+  setTimeout(status, 0);
+  const id = items[i][3], st = {...vget(id)};
+  if (v != null) st.v = Math.max(0, Math.min(100, Math.round(v)));
+  st.m = m != null ? m : st.v === 0;
+  vols.set(id, st); applyVol(i); drawVU(i);
+}
+let drag = null;
+wall.addEventListener("pointerdown", e => {
+  const m = e.target.closest(".meter"); if (!m) return;
+  e.preventDefault(); e.stopPropagation();
+  const i = +m.closest(".vu").dataset.v, r = m.getBoundingClientRect();
+  drag = {i, r, m}; m.setPointerCapture(e.pointerId);
+  setVol(i, (r.bottom - e.clientY) / r.height * 100);
+});
+wall.addEventListener("pointermove", e => { if (drag) setVol(drag.i, (drag.r.bottom - e.clientY) / drag.r.height * 100); });
+const endDrag = () => { drag = null; };
+wall.addEventListener("pointerup", endDrag); wall.addEventListener("pointercancel", endDrag);
+wall.addEventListener("keydown", e => {
+  const m = e.target.closest(".meter"); if (!m) return;
+  const i = +m.closest(".vu").dataset.v, v = vget(items[i][3]).v;
+  if (e.key === "ArrowUp" || e.key === "ArrowRight"){ e.preventDefault(); setVol(i, v + 10, false); }
+  if (e.key === "ArrowDown" || e.key === "ArrowLeft"){ e.preventDefault(); setVol(i, v - 10); }
+});
 function status(){
   const n = [...players.keys()].filter(k => k !== "m").length;
-  $("#net").innerHTML = paused ? "宮格已暫停（省流量）" : `同時播放 <b>${n}</b> 路`;
+  const snd = items.filter(it => { const st = vols.get(it[3]); return st && !st.m && st.v > 0; }).length;
+  $("#net").innerHTML = paused ? `<span class="chip">STANDBY <b>宮格暫停</b></span>` : `<span class="chip acc">SRC <b>${n}</b> 路播放</span>` + (snd ? `<span class="chip acc">AUDIO <b>${snd}</b></span>` : "");
 }
 // 截圖每 45 秒更新，只換圖片網址，不會重新連線
 setInterval(() => {
@@ -445,6 +539,10 @@ function render(){
         <button class="hit" data-i="${i}" aria-label="放大 ${esc(name)}"></button>
         <button class="pl" data-p="${i}"></button>
         <button class="rl" data-r="${i}" aria-label="重新連線 ${esc(name)}" title="重新連線">↻</button>
+        <div class="vu mute" data-v="${i}">
+          <button class="spk" data-s="${i}" aria-label="開啟聲音 ${esc(name)}"></button>
+          <div class="meter" role="slider" tabindex="0" aria-label="音量 ${esc(name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">${SEGS}</div>
+        </div>
         <div class="lab"><span class="n">${String(i+1).padStart(2,"0")}</span><span class="tag">${esc(grp)}</span><span class="t">${esc(name)}</span></div>
       </div>`).join("");
     // 播放格錯開 0.5 秒啟動，避免同時搶頻寬
@@ -453,7 +551,7 @@ function render(){
   }
   document.querySelectorAll("[data-l]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.l === limit));
   document.querySelectorAll("[data-fit]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fit === fit));
-  $("#foot").textContent = `目前分頁 ${items.length} 格。沒在播放的格子顯示每 45 秒更新的截圖；每格左上角 ▶／■ 可單獨開關。點任一格放大並開聲音，ESC 或 ✕ 回到宮格。斷線、卡住或預排直播開播時會自動重連，也可以按該格 ↻。`;
+  $("#foot").textContent = `目前分頁 ${items.length} 格。左上角 LIVE／播放 可單獨開關；右側音量條點喇叭開聲音、上下拖曳調大小聲（顯示的是設定音量）。沒在播放的格子顯示每 45 秒更新的截圖。點任一格放大並開聲音，ESC 或 ✕ 回到宮格。斷線、卡住或預排直播開播時會自動重連，也可以按該格 ↻。`;
   status();
 }
 function setPaused(v){
@@ -487,6 +585,9 @@ function close(){
 document.addEventListener("visibilitychange", () => { if (!modal.classList.contains("open")) setPaused(document.hidden); });
 
 wall.addEventListener("click", e => {
+  if (e.target.closest(".meter")) return;
+  const s = e.target.closest("[data-s]");
+  if (s){ const i = +s.dataset.s, st = vget(items[i][3]); const on = st.m || st.v === 0; setVol(i, on && st.v === 0 ? 60 : st.v, !on); return; }
   const r = e.target.closest("[data-r]"); if (r){ retry.delete(items[+r.dataset.r]?.[3]); fill(+r.dataset.r); return; }
   const pb = e.target.closest("[data-p]");
   if (pb){
@@ -513,6 +614,7 @@ document.addEventListener("keydown", e => {
 });
 document.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", () => { limit = +b.dataset.l; pins.clear(); unpins.clear(); persist(); render(); }));
 document.querySelectorAll("[data-fit]").forEach(b => b.addEventListener("click", () => { fit = b.dataset.fit; persist(); layout(); }));
+$("#muteAll").addEventListener("click", () => { items.forEach((it, i) => { vols.set(it[3], {...vget(it[3]), m: true}); applyVol(i); drawVU(i); }); });
 $("#reload").addEventListener("click", () => { retry.clear(); render(); });
 // 手機的「☰ 設定」選單：點選項後自動收起，點畫面其他地方也會收起
 const hdr = document.querySelector("header"), menuBtn = $("#menuBtn");
@@ -554,10 +656,10 @@ function tick(){
   const ev = evtTime();
   const left = ev ? Math.round((ev - tw) / 1000) : NaN;
   let extra = "";
-  if (left > 86400) extra = `　<span class="lbl">距開票 </span><b>${Math.floor(left/86400)} 天</b>`;
-  else if (left > 0) extra = `　<span class="lbl">距開票 </span><b>${left >= 3600 ? Math.floor(left/3600)+":"+p(Math.floor(left/60)%60) : Math.floor(left/60)}:${p(left%60)}</b>`;
-  else if (left <= 0 && left > -12*3600) extra = "　<b style='color:var(--red)'>開票中</b>";
-  clock.innerHTML = `<span class="lbl">台灣時間 </span><b>${p(tw.getHours())}:${p(tw.getMinutes())}:${p(tw.getSeconds())}</b>${extra}`;
+  if (left > 86400) extra = `<span class="chip">T−<b>${Math.floor(left/86400)}</b> 天開票</span>`;
+  else if (left > 0) extra = `<span class="chip hot">T−<b>${left >= 3600 ? Math.floor(left/3600)+":"+p(Math.floor(left/60)%60) : Math.floor(left/60)}:${p(left%60)}</b></span>`;
+  else if (left <= 0 && left > -12*3600) extra = `<span class="chip hot"><b>開票中</b></span>`;
+  clock.innerHTML = `<span class="chip">TPE <b>${p(tw.getHours())}:${p(tw.getMinutes())}:${p(tw.getSeconds())}</b></span>${extra}`;
 }
 tick(); setInterval(tick, 1000);
 
