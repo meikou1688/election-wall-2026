@@ -10,8 +10,9 @@
 <meta name="apple-mobile-web-app-title" content="開票直播牆">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
+<meta name="description" content="Meikou Live Studio 開票直播牆：各家新聞台與候選人的開票直播，一個畫面同時看。">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>2026 九合一 開票直播牆</title>
+<title>開票直播牆｜Meikou Live Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -29,6 +30,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC",system-u
 button,select{font:inherit;color:inherit}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));position:relative;z-index:30;background:var(--panel);border-bottom:1px solid var(--line)}
 h1{font-size:19px;font-weight:900;margin:0;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.logo{height:34px;width:auto;display:block;flex:none}
+.sep{width:1px;height:22px;background:var(--line)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px #ff3b3b33;animation:pulse 1.6s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 8px #ff3b3b00}}
 .clock{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
@@ -40,6 +43,8 @@ h1{font-size:19px;font-weight:900;margin:0;display:flex;align-items:center;gap:1
 .btn{border:1px solid var(--line);background:#182033;border-radius:8px;padding:6px 11px;cursor:pointer;min-height:34px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
 .btn:hover,.seg button:hover{background:#22304a}
 a.btn{color:var(--ink)}
+.evt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#182033;border-radius:8px;padding:0 4px 0 10px;min-height:34px;font-size:14px;white-space:nowrap}
+.evt input{background:#0b0f17;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit;font-size:14px}
 main,.ctrls{scrollbar-color:#2c3850 transparent}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 nav{display:flex;gap:4px;padding:6px 12px 0;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
@@ -99,6 +104,7 @@ footer{color:var(--mute);font-size:12px;padding:4px 12px 8px}
 @media(max-width:760px),(max-height:500px){
   header{flex-wrap:nowrap;gap:10px;padding-bottom:6px}
   h1{font-size:15px;gap:7px}
+  .logo{height:26px}.sep{display:none}
   .long,.lbl,.net,footer,.hint{display:none}
   .clock{font-size:12px}
   .menu{display:inline-flex;min-height:36px;padding:4px 10px}
@@ -107,6 +113,7 @@ footer{color:var(--mute);font-size:12px;padding:4px 12px 8px}
   .ctrls .seg{width:100%}
   .ctrls .seg button{flex:1;padding:8px 4px;min-height:42px;font-size:14px}
   .ctrls>.btn{min-height:42px;justify-content:center}
+  .evt{min-height:44px;justify-content:space-between}.evt input{font-size:16px}
   nav{padding:4px 8px 0}
   nav button{padding:6px 11px;font-size:14px}
   main{padding:4px max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
@@ -136,7 +143,7 @@ footer{color:var(--mute);font-size:12px;padding:4px 12px 8px}
 </head>
 <body>
 <header>
-  <h1><span class="dot" aria-hidden="true"></span><span class="long">2026 九合一 </span>開票直播牆</h1>
+  <h1><img class="logo" src="logo.png" alt="Meikou Live Studio" width="289" height="96"><span class="sep" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span>開票直播牆</h1>
   <div class="clock" id="clock"></div>
   <div class="net" id="net"></div>
   <button class="btn menu" id="menuBtn" aria-expanded="false" aria-controls="ctrls">☰ 設定</button>
@@ -152,6 +159,7 @@ footer{color:var(--mute);font-size:12px;padding:4px 12px 8px}
       <button data-l="16" aria-pressed="false">播 16 格</button>
       <button data-l="999" aria-pressed="false" title="流量最大，需要很快的網路">全部播</button>
     </div>
+    <label class="evt">開票時間 <input type="datetime-local" id="evt" step="60"></label>
     <button class="btn" id="reload">↻ 全部重連</button>
     <button class="btn" id="edit">✎ 編輯頻道</button>
     <a class="btn" href="https://www.cec.gov.tw/" target="_blank" rel="noopener">中選會官網</a>
@@ -190,7 +198,7 @@ footer{color:var(--mute);font-size:12px;padding:4px 12px 8px}
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 {
-// [分類, 群組, 名稱, 影片ID]  —— 整理自 YouTube 2026/11/28 15:30 前後的直播與預排直播
+// [分類, 群組, 名稱, 影片ID]  —— 預設清單；每次選舉前用「✎ 編輯頻道」換成當次的直播
 const DEFAULT = [
   ["公開","公廣","公視 開票特別報導","6_9hNWM1zU0"],
   ["公開","公廣","公視新聞 24h","hg4nYb3jE9A"],
@@ -427,7 +435,7 @@ function render(){
   if (!items.length){
     wall.style.removeProperty("--cols"); wall.style.removeProperty("--tw");
     wall.innerHTML = tab.startsWith("議員")
-      ? `<div class="empty" style="grid-column:1/-1"><h2>目前沒有找到議員的 YouTube 直播</h2>我在 11/28 下午搜尋 YouTube 時，議員候選人的開票直播幾乎都還沒開，多數議員也習慣用 Facebook 直播。<br>按「✎ 編輯頻道」新增，分類填「議員」：可以貼直播網址，也可以貼候選人頻道 ID（UC 開頭），開播時就會自動顯示。超過 ${PER_COUNCIL} 個會自動分頁。</div>`
+      ? `<div class="empty" style="grid-column:1/-1"><h2>目前沒有找到議員的 YouTube 直播</h2>多數議員習慣用 Facebook 直播，YouTube 上的議員開票直播通常不多。<br>按「✎ 編輯頻道」新增，分類填「議員」：可以貼直播網址，也可以貼候選人頻道 ID（UC 開頭），開播時就會自動顯示。超過 ${PER_COUNCIL} 個會自動分頁。</div>`
       : `<div class="empty" style="grid-column:1/-1"><h2>這個分頁還沒有頻道</h2>按「✎ 編輯頻道」新增。</div>`;
   } else {
     layout();
@@ -529,14 +537,25 @@ $("#save").addEventListener("click", () => {
   ed.close();
 });
 
-const clock = $("#clock");
+const clock = $("#clock"), evtIn = $("#evt");
+// 開票時間（台灣時間）存在這台裝置；每次選舉前在「☰ 設定」改一次即可
+const EVT_KEY = "electionWall.evt";
+const evtVal = () => { try{ return localStorage.getItem(EVT_KEY) || ""; }catch(e){ return ""; } };
+evtIn.value = evtVal();
+evtIn.addEventListener("change", () => { try{ localStorage.setItem(EVT_KEY, evtIn.value); }catch(e){} tick(); });
+function evtTime(){
+  const m = (evtIn.value || "").match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/);
+  return m ? new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5]) : null;
+}
 function tick(){
   const now = new Date();
   const tw = new Date(now.getTime() + (now.getTimezoneOffset() + 480) * 60000);
   const p = x => String(x).padStart(2,"0");
-  const left = Math.round((new Date(2026,10,28,16,0,0) - tw) / 1000);
+  const ev = evtTime();
+  const left = ev ? Math.round((ev - tw) / 1000) : NaN;
   let extra = "";
-  if (left > 0 && left < 86400) extra = `　<span class="lbl">距 16:00 開票 </span><b>${Math.floor(left/60)}:${p(left%60)}</b>`;
+  if (left > 86400) extra = `　<span class="lbl">距開票 </span><b>${Math.floor(left/86400)} 天</b>`;
+  else if (left > 0) extra = `　<span class="lbl">距開票 </span><b>${left >= 3600 ? Math.floor(left/3600)+":"+p(Math.floor(left/60)%60) : Math.floor(left/60)}:${p(left%60)}</b>`;
   else if (left <= 0 && left > -12*3600) extra = "　<b style='color:var(--red)'>開票中</b>";
   clock.innerHTML = `<span class="lbl">台灣時間 </span><b>${p(tw.getHours())}:${p(tw.getMinutes())}:${p(tw.getSeconds())}</b>${extra}`;
 }
